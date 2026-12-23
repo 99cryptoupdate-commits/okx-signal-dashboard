@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SignalForge | OKX Crypto Terminal</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#080d16;--panel:#101827;--panel2:#0c1421;--line:#1e2a3b;--muted:#8c9bb0;--text:#e8eef7;--green:#20c997;--red:#ff647c;--amber:#f4bd50;--blue:#6ca8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 30% -20%,#15253d 0,transparent 45%),var(--bg);color:var(--text);font:14px Inter,system-ui,Segoe UI,Arial}
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#0a111de8;position:sticky;top:0;z-index:5}
+.brand{font-weight:800;letter-spacing:.12em;font-size:15px}.brand span{color:var(--blue)}.sub{color:var(--muted);font-size:11px;margin-top:4px}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+main{max-width:1600px;margin:auto;padding:18px}.ticker-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.panel,.ticker{background:linear-gradient(145deg,#111c2c,#0d1522);border:1px solid var(--line);border-radius:12px}
+.ticker{padding:14px 16px;display:flex;justify-content:space-between;align-items:center}.sym{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.08em}.price{font-size:23px;font-weight:750;margin-top:5px;font-variant-numeric:tabular-nums}.change{font-size:12px;color:var(--muted);text-align:right}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(310px,.85fr);gap:14px}.panel{padding:15px;min-width:0}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.panel-head h2{font-size:14px;margin:0;letter-spacing:.04em}.muted{color:var(--muted)}.controls{display:flex;gap:7px;align-items:center}
+select,button{background:#162337;border:1px solid #2b3b52;color:var(--text);border-radius:7px;padding:8px 10px;font-size:12px}
+button{cursor:pointer}button.active{background:#24436a;border-color:#4779b5}
+#chart{height:390px;width:100%}.chart-note{font-size:11px;color:var(--muted);margin-top:8px}
+.signal{padding:16px;border-radius:10px;background:#0b1421;border:1px solid var(--line);margin-bottom:12px}
+.signal-top{display:flex;justify-content:space-between;align-items:center}.signal-state{font-size:22px;font-weight:850;letter-spacing:.04em}.long{color:var(--green)}.short{color:var(--red)}.wait{color:var(--amber)}
+.score{font-size:25px;font-weight:800}.score small{font-size:10px;color:var(--muted);font-weight:500}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:14px}.metric{background:#121f30;border-radius:8px;padding:10px}.metric label{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em}.metric b{display:block;font-size:14px;margin-top:5px;font-variant-numeric:tabular-nums}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:9px}.level{background:#121f30;padding:9px;border-radius:7px}.level label{display:block;color:var(--muted);font-size:10px}.level b{display:block;margin-top:5px;font-size:12px}
+.data-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}.data-card{padding:12px;background:#0c1523;border:1px solid var(--line);border-radius:9px}.data-card label{font-size:10px;color:var(--muted);display:block}.data-card b{display:block;font-size:16px;margin-top:7px}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.bar{height:7px;background:#263448;border-radius:9px;overflow:hidden;margin-top:9px}.bar i{display:block;height:100%;background:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.tag{padding:4px 7px;border-radius:5px;font-size:10px;background:#253349}
+.disclaimer{color:#8190a5;font-size:10px;line-height:1.5;margin:15px 2px}.error{color:var(--red);font-size:11px;line-height:1.5}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.data-grid{grid-template-columns:repeat(2,1fr)}#chart{height:320px}}
+@media(max-width:560px){header{padding:0 13px}.status .hide{display:none}main{padding:10px}.ticker-row{gap:7px}.ticker{padding:10px;display:block}.price{font-size:17px}.change{text-align:left;margin-top:4px}.panel{padding:11px}.lower{grid-template-columns:1fr}.controls{gap:4px}select,button{padding:7px 6px;font-size:11px}.brand{font-size:13px}}
+</style></head>
+<body>
+<header><div><div class="brand">SIGNAL<span>FORGE</span> <span style="color:#8393aa">/ OKX</span></div><div class="sub">PERPETUAL MARKET INTELLIGENCE · SIGNALS ONLY</div></div>
+<div class="status"><i id="statusDot" class="dot"></i><span id="connection">Connecting to OKX public data…</span><span class="hide"> · Auto refresh 10s</span></div></header>
+<main>
+<div class="ticker-row" id="tickers">
+<div class="ticker"><div><div class="sym">BTC-USDT-SWAP</div><div class="price">—</div></div><div class="change">Loading</div></div>
+<div class="ticker"><div><div class="sym">ETH-USDT-SWAP</div><div class="price">—</div></div><div class="change">Loading</div></div>
+<div class="ticker"><div><div class="sym">SOL-USDT-SWAP</div><div class="price">—</div></div><div class="change">Loading</div></div>
+</div>
+<div class="grid">
+<section class="panel">
+<div class="panel-head"><h2>MARKET CHART</h2><div class="controls"><select id="asset"><option>BTC</option><option>ETH</option><option>SOL</option></select><button class="active" id="tf5">5m</button><button id="tf15">15m</button></div></div>
+<div id="chart"></div><div class="chart-note">Candles from OKX public API · chart updates automatically · signal confirmation uses completed candles.</div>
+</section>
+<aside class="panel">
+<div class="panel-head"><h2>TRADE SIGNAL</h2><span class="tag" id="signalAge">Waiting for data</span></div>
+<div class="signal">
+<div class="signal-top"><div><div class="muted" style="font-size:10px;letter-spacing:.1em">CURRENT BIAS</div><div class="signal-state wait" id="signalState">WAIT</div></div><div class="score" id="score">—<small>/100</small></div></div>
+<div class="sub" id="signalReason" style="margin-top:9px">Waiting for market data and candle confirmation.</div>
+<div class="metrics">
+<div class="metric"><label>Entry reference</label><b id="entry">—</b></div><div class="metric"><label>Stop loss</label><b id="sl">—</b></div>
+</div><div class="levels"><div class="level"><label>TAKE PROFIT 1</label><b id="tp1">—</b></div><div class="level"><label>TAKE PROFIT 2</label><b id="tp2">—</b></div><div class="level"><label>TAKE PROFIT 3</label><b id="tp3">—</b></div></div>
+</div>
+<div class="panel-head"><h2>INDICATOR CONFIRMATION</h2><span class="muted" id="confirmLabel">5m + 15m</span></div>
+<div id="indicators" class="muted" style="font-size:12px;line-height:2.1">Loading indicators…</div>
+<div class="disclaimer">Signals are algorithmic estimates, not guarantees or financial advice. Confirm spread, slippage and market conditions before any trade. No orders are placed.</div>
+</aside></div>
+<div class="data-grid">
+<div class="data-card"><label>FUNDING RATE</label><b id="funding">—</b><div class="sub">Perpetual contract</div></div>
+<div class="data-card"><label>OPEN INTEREST</label><b id="oi">—</b><div class="sub">Contracts / latest</div></div>
+<div class="data-card"><label>ORDER BOOK IMBALANCE</label><b id="imbalance">—</b><div class="bar"><i id="imbalanceBar" style="width:50%"></i></div></div>
+<div class="data-card"><label>DATA FRESHNESS</label><b id="freshness">—</b><div class="sub" id="lastUpdate">Waiting for update</div></div>
+</div>
+<div class="lower">
+<section class="panel"><div class="panel-head"><h2>MARKET CONDITIONS</h2><span class="tag">Live snapshot</span></div><table><tbody>
+<tr><th>Selected market</th><td id="marketName">BTC-USDT-SWAP</td></tr><tr><th>RSI (14)</th><td id="rsi">—</td></tr><tr><th>MACD bias</th><td id="macd">—</td></tr><tr><th>EMA 20 / 34 / 200</th><td id="emas">—</td></tr><tr><th>VWAP</th><td id="vwap">—</td></tr><tr><th>15m confirmation</th><td id="higher">—</td></tr>
+</tbody></table></section>
+<section class="panel"><div class="panel-head"><h2>SIGNAL JOURNAL</h2><span class="tag">This session</span></div><table><thead><tr><th>TIME</th><th>ASSET</th><th>EVENT</th><th>STATUS</th></tr></thead><tbody id="journal"><tr><td colspan="4" class="muted">No confirmed signals yet.</td></tr></tbody></table></section>
+</div>
+<div class="disclaimer">Liquidation heatmap is not displayed as live data in this build because OKX public endpoints do not provide a liquidation heatmap. A separate verified provider is required. Order-book imbalance is a snapshot, not a liquidation map. Open interest and funding may update at a slower cadence than ticker prices.</div>
+</main>
+<script>
+const BASE='https://www.okx.com';
+const assets=['BTC','ETH','SOL']; let selected='BTC', timeframe='5m', chart, candleSeries, lastSignal={}, journal=[];
+const $=id=>document.getElementById(id);
+const fmt=(n)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:n>100?2:5}):'—';
+async function api(path){const r=await fetch(BASE+path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(j.code!=='0')throw Error(j.msg||'OKX API error '+j.code);return j.data||[]}
+function inst(a){return a+'-USDT-SWAP'}
+function setupChart(){chart=LightweightCharts.createChart($('chart'),{layout:{background:{color:'#101827'},textColor:'#9aabc1'},grid:{vertLines:{color:'#1b293a'},horzLines:{color:'#1b293a'}},rightPriceScale:{borderColor:'#26364a'},timeScale:{borderColor:'#26364a',timeVisible:true,secondsVisible:false},crosshair:{mode:1},width:$('chart').clientWidth,height:$('chart').clientHeight});candleSeries=chart.addCandlestickSeries({upColor:'#20c997',downColor:'#ff647c',borderUpColor:'#20c997',borderDownColor:'#ff647c',wickUpColor:'#20c997',wickDownColor:'#ff647c'});new ResizeObserver(()=>chart.applyOptions({width:$('chart').clientWidth,height:$('chart').clientHeight})).observe($('chart'))}
+function ema(vals,p){let k=2/(p+1),out=[],v=vals[0];for(let x of vals){v=x*k+v*(1-k);out.push(v)}return out}
+function rsi(vals,p=14){if(vals.length<=p)return NaN;let gains=0,loss=0;for(let i=vals.length-p;i<vals.length;i++){let d=vals[i]-vals[i-1];if(d>0)gains+=d;else loss-=d}let rs=(gains/p)/(loss/p||1e-9);return 100-100/(1+rs)}
+function calc(candles){const c=candles.filter(x=>x.confirm==='1');let close=c.map(x=>x.close),high=c.map(x=>x.high),low=c.map(x=>x.low),vol=c.map(x=>x.vol);if(close.length<50)throw Error('Not enough completed candles yet');let e20=ema(close,20),e34=ema(close,34),e200=ema(close,Math.min(200,close.length-1));let rr=rsi(close);let m=ema(close,12),s=ema(close,26),mac=m.map((v,i)=>v-s[i]),sig=ema(mac,9);let tr=[],plus=[],minus=[];for(let i=1;i<c.length;i++){let up=high[i]-high[i-1],dn=low[i-1]-low[i];tr.push(Math.max(high[i]-low[i],Math.abs(high[i]-close[i-1]),Math.abs(low[i]-close[i-1])));plus.push(up>dn&&up>0?up:0);minus.push(dn>up&&dn>0?dn:0)}let n=Math.min(14,tr.length),atr=tr.slice(-n).reduce((a,b)=>a+b,0)/n;let pdi=100*(plus.slice(-n).reduce((a,b)=>a+b,0)/n)/(atr||1),mdi=100*(minus.slice(-n).reduce((a,b)=>a+b,0)/n)/(atr||1),adx=100*Math.abs(pdi-mdi)/(pdi+mdi||1);let pv=0,vv=0;for(let i=Math.max(0,c.length-48);i<c.length;i++){pv+=((high[i]+low[i]+close[i])/3)*vol[i];vv+=vol[i]}let vw=pv/(vv||1);return{c,close,price:close.at(-1),e20:e20.at(-1),e34:e34.at(-1),e200:e200.at(-1),rsi:rr,macd:mac.at(-1),macdSig:sig.at(-1),atr,adx,vwap:vw}}
+function evaluate(a,fast,slow){let up=0,down=0;const add=(v)=>{if(v>0)up++;else if(v<0)down++};add(fast.price>fast.e20?1:-1);add(fast.e20>fast.e34?1:-1);add(fast.price>fast.e200?1:-1);add(fast.macd>fast.macdSig?1:-1);add(fast.rsi>55?1:fast.rsi<45?-1:0);add(fast.price>fast.vwap?1:-1);add(slow.price>slow.e34?1:-1);let side=up>=5&&up-down>=3?'LONG':down>=5&&down-up>=3?'SHORT':'WAIT';let score=Math.round(Math.max(up,down)/7*100);let confirmed=side!=='WAIT'&&((side==='LONG'&&slow.price>slow.e34)||(side==='SHORT'&&slow.price<slow.e34));let state=side==='WAIT'?'WAIT':confirmed?'CONFIRMED '+side:'EARLY '+side;return{side,state,score,up,down,confirmed}}
+function renderSignal(a,fast,slow){let ev=evaluate(a,fast,slow),state=ev.state,dir=ev.side,px=fast.price,atr=fast.atr,valid=dir!=='WAIT';let sl=valid?px+(dir==='LONG'?-1:1)*atr*1.4:NaN;let risk=valid?Math.abs(px-sl):NaN;$('signalState').textContent=state;$('signalState').className='signal-state '+(dir==='LONG'?'long':dir==='SHORT'?'short':'wait');$('score').innerHTML=(valid?ev.score:'—')+'<small>/100</small>';$('signalReason').textContent=valid?(ev.confirmed?'5m setup aligned with 15m trend. Wait for entry trigger and manage risk.':'Early setup detected; 15m confirmation is not complete.'):'Conditions are mixed. No trade signal currently.';$('entry').textContent=valid?fmt(px):'—';$('sl').textContent=valid?fmt(sl):'—';$('tp1').textContent=valid?fmt(px+(dir==='LONG'?1:-1)*risk):'—';$('tp2').textContent=valid?fmt(px+(dir==='LONG'?1:-1)*risk*1.8):'—';$('tp3').textContent=valid?fmt(px+(dir==='LONG'?1:-1)*risk*2.6):'—';$('signalAge').textContent=valid?(ev.confirmed?'Candle confirmed':'Early alert'):'No active setup';
+$('rsi').textContent=fast.rsi.toFixed(1);$('macd').textContent=fast.macd>fast.macdSig?'Bullish':'Bearish';$('emas').textContent=[fast.e20,fast.e34,fast.e200].map(fmt).join(' / ');$('vwap').textContent=fmt(fast.vwap);$('higher').textContent=slow.price>slow.e34?'Bullish':'Bearish';$('indicators').innerHTML=`<div>EMA trend <b>${fast.e20>fast.e34?'Bullish':'Bearish'}</b></div><div>RSI momentum <b>${fast.rsi>55?'Bullish':fast.rsi<45?'Bearish':'Neutral'}</b></div><div>MACD momentum <b>${fast.macd>fast.macdSig?'Bullish':'Bearish'}</b></div><div>ADX strength <b>${fast.adx.toFixed(1)} ${fast.adx>20?'(trending)':'(weak)'}</b></div><div>VWAP position <b>${fast.price>fast.vwap?'Above':'Below'}</b></div><div>15m trend <b>${slow.price>slow.e34?'Bullish':'Bearish'}</b></div>`;
+let key=a+':'+dir;if(ev.confirmed&&lastSignal[a]!==key){lastSignal[a]=key;addJournal(a,'Confirmed '+dir,'ACTIVE')}if(!valid&&lastSignal[a]){addJournal(a,'Setup invalidated','CLOSED');lastSignal[a]=null} }
+function addJournal(a,event,status){journal.unshift({time:new Date().toLocaleTimeString(),a,event,status});journal=journal.slice(0,6);$('journal').innerHTML=journal.map(x=>`<tr><td>${x.time}</td><td>${x.a}</td><td>${x.event}</td><td><span class="tag">${x.status}</span></td></tr>`).join('')}
+async function loadAsset(a){selected=a;let id=inst(a);$('marketName').textContent=id;let bar=timeframe;let [candles15,candles5,ticker,book,fund,oi]=await Promise.all([api(`/api/v5/market/candles?instId=${id}&bar=15m&limit=220`),api(`/api/v5/market/candles?instId=${id}&bar=5m&limit=220`),api(`/api/v5/market/ticker?instId=${id}`),api(`/api/v5/market/books?instId=${id}&sz=20`),api(`/api/v5/public/funding-rate?instId=${id}`),api(`/api/v5/public/open-interest?instType=SWAP&instId=${id}`)]);
+let parse=arr=>arr.slice().reverse().map(x=>({time:Math.floor(Number(x[0])/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],vol:+x[5],confirm:x[8]??'1'}));let c5=parse(candles5),c15=parse(candles15);let f=calc(c5),s=calc(c15);let chosen=bar==='5m'?c5:c15;candleSeries.setData(chosen.filter(x=>x.confirm==='1').map(x=>({time:x.time,open:x.open,high:x.high,low:x.low,close:x.close})));chart.timeScale().fitContent();renderSignal(a,f,s);
+let t=ticker[0],b=book[0],bid=(b?.bids||[]).reduce((v,x)=>v+(+x[0])*(+x[1]),0),ask=(b?.asks||[]).reduce((v,x)=>v+(+x[0])*(+x[1]),0),imb=(bid+ask)?(bid-ask)/(bid+ask)*100:0;
+$('funding').textContent=fund[0]?.fundingRate?((+fund[0].fundingRate*100).toFixed(4)+'%'):'—';$('oi').textContent=oi[0]?.oi?fmt(+oi[0].oi):'—';$('imbalance').textContent=(imb>=0?'+':'')+imb.toFixed(1)+'%';$('imbalanceBar').style.width=Math.max(0,Math.min(100,50+imb/2))+'%';$('freshness').textContent='LIVE';$('lastUpdate').textContent='Updated '+new Date().toLocaleTimeString();return t}
+async function loadAll(){try{let rows=await Promise.all(assets.map(async a=>({a,t:(await api(`/api/v5/market/ticker?instId=${inst(a)}`))[0]})));$('tickers').innerHTML=rows.map(({a,t})=>`<div class="ticker"><div><div class="sym">${a}-USDT-SWAP</div><div class="price">${t?fmt(+t.last):'—'}</div></div><div class="change">${t?'24h '+(+t.sodUtc8?((+t.last/+t.sodUtc8-1)*100).toFixed(2)+'%':'—'):'Unavailable'}</div></div>`).join('');await loadAsset(selected);$('statusDot').className='dot ok';$('connection').textContent='OKX public data connected'}catch(e){$('statusDot').className='dot bad';$('connection').textContent='Data error · '+e.message;$('freshness').textContent='ERROR';$('lastUpdate').textContent='Check network / OKX API region'}}
+$('asset').addEventListener('change',e=>{selected=e.target.value;loadAll()});$('tf5').onclick=()=>{timeframe='5m';$('tf5').classList.add('active');$('tf15').classList.remove('active');loadAll()};$('tf15').onclick=()=>{timeframe='15m';$('tf15').classList.add('active');$('tf5').classList.remove('active');loadAll()};
+setupChart();loadAll();setInterval(loadAll,10000);
+</script></body></html>
